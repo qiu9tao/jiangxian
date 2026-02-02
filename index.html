@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>我是江贤大sb（沙雕版）</title>
+  <meta name="description" content="江贤大sb — 沙雕风格个人介绍，带交互特效示例" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#FFF7F0; --card:#FFFFFF; --accent:#FF8DAA; --accent-2:#6EC6FF;
+      --text:#3b3b3b; --shadow: 0 6px 18px rgba(0,0,0,0.08);
+      --spot-size:220px;
+    }
+    html,body{height:100%;margin:0;font-family:'Baloo 2', "Helvetica Neue", Arial, sans-serif;background:#111; color:var(--text);overflow-x:hidden}
+    /* 流动渐变背景 */
+    body::before{
+      content:"";position:fixed;inset:0;z-index:-3;
+      background:linear-gradient(120deg,#FFEFDB 0%, #FFF7F0 30%, #E6F7FF 60%, #FFF0F8 100%);
+      background-size:300% 300%;filter:contrast(1.03) saturate(1.05);
+      animation: gradientMove 14s ease infinite;
+      opacity:0.95;
+    }
+    @keyframes gradientMove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+    .container{max-width:960px;margin:48px auto;padding:20px;position:relative;z-index:1}
+    .header{display:flex;gap:20px;align-items:center;background:var(--card);padding:18px;border-radius:16px;box-shadow:var(--shadow);}
+    .avatar{width:120px;height:120px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 120px;border:6px solid rgba(255,255,255,0.6)}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .title{flex:1}
+    .title h1{margin:0;font-size:28px;color:#222}
+    .title p{margin:6px 0 0;color:#666}
+    .badge{display:inline-block;padding:6px 10px;background:#FFF3F6;border-radius:12px;color:var(--accent);font-weight:700;margin-top:8px}
+    /* 沙雕风装饰 */
+    .silly {font-weight:900;color:#ff4d7a;text-shadow:0 4px 8px rgba(0,0,0,0.08);transform:skew(-6deg);}
+    .sticker{position:absolute;right:10px;top:-12px;font-size:12px;background:#fff0f6;border-radius:10px;padding:6px 8px;border:2px dashed #ffd1e6}
+
+    .bio-card{margin-top:18px;padding:16px;background:rgba(255,255,255,0.9);border-radius:12px;box-shadow:var(--shadow)}
+    .grid{display:grid;grid-template-columns:1fr 300px;gap:18px;margin-top:18px}
+    .gallery{display:flex;flex-wrap:wrap;gap:10px}
+    .thumb{width:96px;height:96px;border-radius:12px;overflow:hidden;border:4px solid #fff;background:#f6f6f6;box-shadow:0 6px 12px rgba(0,0,0,0.04)}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    footer{margin-top:24px;text-align:center;color:#888;font-size:14px}
+
+    /* 按钮微交互（涟漪） */
+    .btn {display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;border:none;cursor:pointer;position:relative;overflow:hidden}
+    .ripple {position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,0.6);animation:ripple 700ms linear;}
+    @keyframes ripple{to{transform:scale(4);opacity:0}}
+
+    /* 光斑聚焦（spotlight）*/
+    .spotlight{position:fixed;pointer-events:none;left:0;top:0;width:var(--spot-size);height:var(--spot-size);border-radius:50%;
+      mix-blend-mode:screen;transform:translate(-50%,-50%);z-index:2;background:radial-gradient(circle at 40% 30%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.18) 25%, rgba(255,255,255,0.06) 55%, transparent 70%);filter:blur(10px);opacity:0.95}
+    /* 隐藏默认光标并使用自定义光标 */
+    body.hide-native-cursor{cursor:none}
+    .custom-cursor{position:fixed;z-index:3;pointer-events:none;width:12px;height:12px;border-radius:50%;background:linear-gradient(90deg,#fff,#ffd1e6);box-shadow:0 6px 12px rgba(0,0,0,0.15);transform:translate(-50%,-50%);mix-blend-mode:normal}
+    .custom-cursor--large{width:28px;height:28px;border:2px solid rgba(255,255,255,0.6);background:transparent}
+
+    /* canvas 粒子 (覆盖层) */
+    #cursor-canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none}
+
+    /* 磁性链接 */
+    .magnetic{display:inline-block;transition:transform 240ms cubic-bezier(.2,.9,.2,1)}
+    .magnetic:hover{transform:none}
+    .magnetic.charge{transform:translate(var(--mx,0px),var(--my,0px)) scale(1.05)}
+
+    /* 视差（简易） */
+    [data-parallax]{transition:transform 0.2s linear;will-change:transform}
+
+    @media (max-width:800px){
+      .grid{grid-template-columns:1fr}
+      .avatar{width:96px;height:96px;flex:0 0 96px}
+      .spotlight{display:none} /* 手机屏蔽光斑，节省性能 */
+      #cursor-canvas{display:none}
+      body.hide-native-cursor{cursor:auto}
+    }
+  </style>
+</head>
+
+<body class="hide-native-cursor">
+  <!-- 交互开关 -->
+  <div style="position:fixed;right:12px;top:12px;z-index:6">
+    <label style="background:rgba(255,255,255,0.9);padding:8px;border-radius:10px;box-shadow:var(--shadow);font-size:13px;">
+      <input id="effectsToggle" type="checkbox" checked> 启用交互特效
+    </label>
+  </div>
+
+  <canvas id="cursor-canvas"></canvas>
+  <div id="spot" class="spotlight"></div>
+  <div id="cursor" class="custom-cursor"></div>
+
+  <div class="container" data-parallax="0.02">
+    <div class="header" role="banner" aria-label="智慧姐 介绍">
+      <div class="avatar" aria-hidden="false" style="position:relative;">
+        <img src="ph/3cb5d99d19a2a26e3052b2a93740bcf0.jpg" alt="江贤大sb 头像">
+        <div class="sticker">沙雕认证</div>
+      </div>
+      <div class="title">
+        <h1 class="silly">江贤大sb</h1>
+        <p>沙雕风格认证 · 专职搞笑与自我调侃</p>
+        <div class="badge">沙雕·搞笑·傻萌</div>
+      </div>
+    </div>
+
+    <div class="bio-card" role="main" data-parallax="0.04">
+      <h2>关于江贤大sb</h2>
+      <p>江贤大sb 不是名人，也不想当名人，他只是一位坚持把日常生活过成段子、把尴尬变成艺术的沙雕创作者。自称“官方不认证的快乐制造机”，江贤大sb 的作品既有低级的自嘲，也有诚恳的温度：用最傻的梗讲最暖的小故事，让路过的人会心一笑，甚至翻白眼都觉得可爱。</p>
+
+      <p>他的创作起源很简单——一张错位的自拍、一句脱口而出的台词、或者一碗倒溢的泡面。那些看似无意义的小瞬间，在他手里会被放大、被夸张、被贴上表情包式的滤镜，最终成为可以反复传阅的“沙雕素材”。他的风格以夸张色块、粗线条涂鸦和随意的配字为主，像是在蜡笔和颜料桶里滚了一圈后出来的快乐。</p>
+
+      <p>在这里，你会看到日常的四格漫画、即兴的尬舞短片、以及“江贤语录”那样的神展开：把平凡家庭、上班打卡、和朋友互怼的细节搬到画布上，用夸张的表情包呈现生活的幽默。很多读者会在凌晨刷到他的内容笑出声，也有人在通勤时用他的段子打破尴尬的沉默——那就是创作最好的回报。</p>
+
+      <p>创作之外，江贤大sb 也喜欢把粉丝变成创作的一部分：欢迎你在下方留言投稿“你的沙雕瞬间”，或者把自己的照片（无版权问题）发来，他会挑选其中能触发笑点的素材进行二次加工。页面右侧的照片集是他的“实录档案”，每张图背后都有一个小故事：可能是一次失败的自拍、可能是朋友的一个表情，也可能是一碗忘记放酱油的方便面。</p>
+
+      <p>关于版权与使用：这里展示的大多数照片和涂鸦均来自作者本人或经作者授权的素材。若你希望转载或商业使用某张图片，请先联系作者获得许可——尊重创作也是沙雕文化能长期存在的基础。同时，为避免侵权，我把所有官方角色（如电视/动画中的形象）替换为原创角色，例如“小呆瓜”和“超级馒头”，这些都是为本页面量身打造的沙雕代言人。</p>
+
+      <p>创作设备与技巧小贴士（给愿意试水的你）：不需要昂贵设备，手机+一支廉价触控笔就能开始。多试几种夸张滤镜、适度拉宽面部比例、在表情上做“加法”而不是减法，往往能得到更高的笑果。色彩上，采用高饱和度和反差强烈的配色能更容易抓住眼球，但长篇连载时要注意留白，让视觉休息。</p>
+
+      <p>如果你想成为江贤大sb 的合作伙伴——比如想和他一起做联名表情包或线下周边——欢迎通过页面下方的联系按钮留言。合作可以很简单：一张创意草图、一句笑话、一次短视频拍摄，甚至是一款只能吃不能用的“沙雕杯”都可能成为上线产品。友情提示：所有商业化合作会签署授权协议，保障原创与收益分配。</p>
+
+      <p>最后，给新来的朋友一句话：沙雕不是胡闹的代名词，而是一种把生活里微小不完美转为笑料的能力。这里没有刻意的套路，只有尽力把每一天过成一个段子。如果你也喜欢这种不太正经但温暖的表达方式，留下一个笑脸；如果你被冒犯了，也可以直接把作者拉黑（作者表示心疼但不反驳）。</p>
+
+      <p>下面是近期的沙雕日志与更新：页面会定期更新短图、短段子与小视频，建议打开“启用交互特效”体验更完整的氛围（开关在右上角）。若要本地保存喜欢的图片，右键另存为即可；若要批量下载或使用，请先联系作者申请授权。</p>
+
+      <div class="grid">
+        <div>
+            <h3>喜欢的角色（沙雕向）</h3>
+          <ul>
+            <li class="magnetic">小呆瓜（沙雕代言人）</li>
+            <li class="magnetic">超级馒头（表情包担当）</li>
+            <li class="magnetic">原创沙雕角色与随手涂鸦</li>
+          </ul>
+
+          <h3>小故事</h3>
+          <p>智慧姐的创作灵感来源于生活中的小细节与温暖瞬间，配色以蜡笔风为主，图像风格圆润可爱。</p>
+
+          <p><button class="btn magnetic" id="contactBtn">给智慧姐留言</button></p>
+        </div>
+
+        <aside>
+            <h3>照片集（沙雕合辑）</h3>
+          <div class="gallery" aria-label="智慧姐照片集">
+            <div class="thumb"><img src="ph/3cb5d99d19a2a26e3052b2a93740bcf0.jpg" alt="智慧姐 照片 1"></div>
+            <div class="thumb"><img src="ph/6444eea1dda35ca33b01221e559c9868.jpg" alt="智慧姐 照片 2"></div>
+            <div class="thumb"><img src="ph/8d899759a52e8de6e0346c59f1074211.jpg" alt="智慧姐 照片 3"></div>
+            <div class="thumb"><img src="ph/b5027cf337b90a62622e8534a2bf8881.jpg" alt="智慧姐 照片 4"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+      <footer>
+      若要更换头像或照片，请替换 ph 文件夹内对应图片，或修改 img 的 src 指向新文件。页面保留交互特效，已做性能节流优化。
+    </footer>
+  </div>
+
+  <script>
+    (function(){
+      const canvas = document.getElementById('cursor-canvas');
+      const ctx = canvas.getContext && canvas.getContext('2d');
+      let W = canvas.width = innerWidth;
+      let H = canvas.height = innerHeight;
+      const cursor = document.getElementById('cursor');
+      const spot = document.getElementById('spot');
+      const toggle = document.getElementById('effectsToggle');
+      let enabled = toggle.checked;
+      const particles = [];
+      const maxParticles = 60;
+
+      function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+      addEventListener('resize', resize);
+
+      // 粒子类
+      function Particle(x,y,dx,dy,life,color){
+        this.x = x; this.y = y; this.dx = dx; this.dy = dy;
+        this.life = life; this.alpha = 1; this.color = color;
+      }
+      Particle.prototype.update = function(){
+        this.x += this.dx; this.y += this.dy; this.life -= 1;
+        this.alpha = Math.max(0, this.life/60);
+      };
+      Particle.prototype.draw = function(ctx){
+        ctx.beginPath(); ctx.fillStyle = `rgba(${this.color},${this.alpha})`;
+        ctx.arc(this.x,this.y, Math.max(1, 3*this.alpha), 0, Math.PI*2); ctx.fill();
+      };
+
+      // 鼠标处理
+      let mx = -1000, my = -1000;
+      addEventListener('pointermove', (e)=>{
+        if(!enabled) return;
+        mx = e.clientX; my = e.clientY;
+        // 自定义光标
+        cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+        // 光斑
+        spot.style.left = mx + 'px'; spot.style.top = my + 'px';
+        // 生成粒子
+        if(ctx){
+          for(let i=0;i<2;i++){
+            if(particles.length < maxParticles){
+              const angle = Math.random()*Math.PI*2;
+              const speed = Math.random()*1.6 + 0.4;
+              const dx = Math.cos(angle)*speed*0.15;
+              const dy = Math.sin(angle)*speed*0.15;
+              const color = '255,220,245'; // 柔粉色
+              particles.push(new Particle(mx, my, dx, dy, 60 + Math.random()*20, color));
+            }
+          }
+        }
+      });
+
+      // 磁性效果
+      const magnets = document.querySelectorAll('.magnetic');
+      function updateMagnets(e){
+        if(!enabled) return;
+        magnets.forEach(el=>{
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width/2, cy = r.top + r.height/2;
+          const dx = (mx - cx), dy = (my - cy);
+          const dist = Math.hypot(dx,dy);
+          const strength = 120; // 影响半径
+          if(dist < strength){
+            const mxv = (dx / dist) * ( (strength - dist)/8 );
+            const myv = (dy / dist) * ( (strength - dist)/8 );
+            el.style.setProperty('--mx', mxv.toFixed(2) + 'px');
+            el.style.setProperty('--my', myv.toFixed(2) + 'px');
+            el.classList.add('charge');
+          } else {
+            el.style.setProperty('--mx', '0px');
+            el.style.setProperty('--my', '0px');
+            el.classList.remove('charge');
+          }
+        });
+      }
+
+      // 涟漪效果
+      document.addEventListener('click', (e)=>{
+        if(!enabled) return;
+        const btn = e.target.closest('.btn');
+        if(!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const span = document.createElement('span');
+        span.className = 'ripple';
+        span.style.left = x + 'px'; span.style.top = y + 'px';
+        span.style.width = span.style.height = Math.max(rect.width, rect.height) + 'px';
+        btn.appendChild(span);
+        setTimeout(()=> span.remove(), 700);
+      });
+
+      // 简易视差（基于 scroll）
+      const paras = document.querySelectorAll('[data-parallax]');
+      function updateParallax(){
+        const s = pageYOffset || document.documentElement.scrollTop;
+        paras.forEach(el=>{
+          const rate = parseFloat(el.getAttribute('data-parallax') || 0);
+          el.style.transform = `translateY(${s * rate}px)`;
+        });
+      }
+      addEventListener('scroll', ()=>{ if(enabled) requestAnimationFrame(updateParallax); });
+
+      // 动画帧渲染
+      function animate(){
+        if(!ctx || !enabled){ if(ctx) ctx.clearRect(0,0,W,H); requestAnimationFrame(animate); return; }
+        ctx.clearRect(0,0,W,H);
+        // 更新 & 绘制粒子
+        for(let i=particles.length-1;i>=0;i--){
+          const p = particles[i];
+          p.update();
+          p.draw(ctx);
+          if(p.life <= 0) particles.splice(i,1);
+        }
+        // 磁性
+        updateMagnets();
+        requestAnimationFrame(animate);
+      }
+      animate();
+
+      // 开关
+      toggle.addEventListener('change', ()=>{
+        enabled = toggle.checked;
+        document.body.classList.toggle('hide-native-cursor', enabled);
+        if(!enabled){
+          // 清理状态
+          cursor.style.display = 'none'; spot.style.display = 'none';
+          if(ctx) ctx.clearRect(0,0,W,H);
+        } else {
+          cursor.style.display = ''; spot.style.display = '';
+        }
+      });
+
+      // 初始显示/隐藏
+      if(!enabled){ cursor.style.display='none'; spot.style.display='none'; }
+
+      // 可选：键盘 ESC 关闭特效
+      addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ toggle.checked=false; toggle.dispatchEvent(new Event('change')); }} );
+
+      // 让按钮拥有 role 与可访问提示
+      const contactBtn = document.getElementById('contactBtn');
+      contactBtn.addEventListener('click', ()=> alert('谢谢！（示例留言按钮）'));
+
+      // 触摸设备调整：若检测到触摸，关掉 canvas & 光标
+      addEventListener('touchstart', ()=>{ toggle.checked=false; toggle.dispatchEvent(new Event('change')); }, {passive:true});
+    })();
+  </script>
+</body>
+</html>
